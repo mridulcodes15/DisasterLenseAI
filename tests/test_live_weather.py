@@ -37,7 +37,7 @@ def test_fetch_live_weather_normalizes_open_meteo_response(monkeypatch):
     def fake_get_json(url, params):
         assert url == client.FORECAST_BASE_URL
         assert params["past_days"] == 1
-        assert params["forecast_days"] == 3
+        assert params["forecast_days"] == 5
         assert params["timezone"] == "auto"
         return mock_data
 

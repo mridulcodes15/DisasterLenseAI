@@ -40,6 +40,8 @@ def _nearest_node(
 def _path_geometry(
     graph: nx.Graph,
     path: list[Any],
+    origin_point: Point | None = None,
+    destination_point: Point | None = None,
 ) -> LineString | None:
     """Join road-edge geometries in path order."""
     coordinates = []
@@ -273,7 +275,12 @@ def build_routes(
             )
             continue
 
-        geometry = _path_geometry(graph, path)
+        geometry = _path_geometry(
+            graph,
+            path,
+            origin_point=origin_point,
+            destination_point=destination_point,
+        )
         if geometry is None:
             unreachable.append(
                 f"{destination_name}: route geometry could not be assembled reliably."

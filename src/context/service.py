@@ -96,12 +96,15 @@ def build_context(
         terrain_raster,
     )
 
-    weather = get_weather_context(
-        latitude=centroid.y,
-        longitude=centroid.x,
-        start_date=weather_start_date,
-        end_date=weather_end_date,
-    )
+    try:
+        weather = get_weather_context(
+            latitude=centroid.y,
+            longitude=centroid.x,
+            start_date=weather_start_date,
+            end_date=weather_end_date,
+        )
+    except Exception as exc:
+        weather = {"warning": f"Weather data unavailable offline: {exc}"}
 
     alerts = get_relevant_flood_alerts(
         str(dhm_report_text),

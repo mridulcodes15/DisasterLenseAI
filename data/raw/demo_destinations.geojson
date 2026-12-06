@@ -1,0 +1,60 @@
+{
+  "type": "FeatureCollection",
+  "name": "demo_destinations",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "demo-shelter-001",
+        "name": "Shree Krishna Higher Secondary School",
+        "ward": 23,
+        "historical_classification": "Temporary Evacuation Shelter",
+        "demo_only": true,
+        "verification_status": "NOT VERIFIED",
+        "display_label": "DEMO DESTINATION - NOT VERIFIED",
+        "source": "Lalitpur Metropolitan City Disaster and Climate Resilience Plan",
+        "source_pdf_page": 73
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [85.327537, 27.638561]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "demo-shelter-002",
+        "name": "Balodaya Primary School",
+        "ward": 24,
+        "historical_classification": "Temporary Evacuation Shelter",
+        "demo_only": true,
+        "verification_status": "NOT VERIFIED",
+        "display_label": "DEMO DESTINATION - NOT VERIFIED",
+        "source": "Lalitpur Metropolitan City Disaster and Climate Resilience Plan",
+        "source_pdf_page": 73
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [85.325936, 27.621691]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "demo-shelter-003",
+        "name": "Shree Jalpa Secondary School",
+        "ward": 24,
+        "historical_classification": "Temporary Evacuation Shelter",
+        "demo_only": true,
+        "verification_status": "NOT VERIFIED",
+        "display_label": "DEMO DESTINATION - NOT VERIFIED",
+        "source": "Lalitpur Metropolitan City Disaster and Climate Resilience Plan",
+        "source_pdf_page": 73
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [85.334378, 27.626263]
+      }
+    }
+  ]
+}

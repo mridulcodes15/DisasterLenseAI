@@ -1,0 +1,17 @@
+{
+"type": "FeatureCollection",
+"name": "bridges",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "name": "Ekantakuna-Tikabhairab Road", "bridge": "yes", "highway": "secondary" }, "geometry": { "type": "LineString", "coordinates": [ [ 85.3059765, 27.6623006 ], [ 85.3060607, 27.662747 ] ] } },
+{ "type": "Feature", "properties": { "name": "Bagmati Bridge", "bridge": "yes", "highway": "unclassified" }, "geometry": { "type": "LineString", "coordinates": [ [ 85.2938237, 27.6586417 ], [ 85.2934053, 27.6589323 ] ] } },
+{ "type": "Feature", "properties": { "name": "Sundarighat Suspension Bridge", "bridge": "yes", "highway": "path" }, "geometry": { "type": "LineString", "coordinates": [ [ 85.2928743, 27.6745913 ], [ 85.293634, 27.6742609 ] ] } },
+{ "type": "Feature", "properties": { "name": "Nakkhu Pul", "bridge": "yes", "highway": "residential" }, "geometry": { "type": "LineString", "coordinates": [ [ 85.3126417, 27.6508149 ], [ 85.3123081, 27.6508177 ] ] } },
+{ "type": "Feature", "properties": { "name": null, "bridge": "yes", "highway": "residential" }, "geometry": { "type": "LineString", "coordinates": [ [ 85.2919567, 27.6741173 ], [ 85.293157, 27.6736951 ] ] } },
+{ "type": "Feature", "properties": { "name": null, "bridge": "yes", "highway": "footway" }, "geometry": { "type": "LineString", "coordinates": [ [ 85.3072095, 27.6674175 ], [ 85.3075465, 27.6676197 ] ] } },
+{ "type": "Feature", "properties": { "name": null, "bridge": "yes", "highway": "footway" }, "geometry": { "type": "LineString", "coordinates": [ [ 85.3032348, 27.6724162 ], [ 85.3035949, 27.6726333 ] ] } },
+{ "type": "Feature", "properties": { "name": null, "bridge": "yes", "highway": "residential" }, "geometry": { "type": "LineString", "coordinates": [ [ 85.3105402, 27.6573599 ], [ 85.3106799, 27.6574745 ] ] } },
+{ "type": "Feature", "properties": { "name": null, "bridge": "yes", "highway": "path" }, "geometry": { "type": "LineString", "coordinates": [ [ 85.293212, 27.6580912 ], [ 85.2931809, 27.6580362 ] ] } },
+{ "type": "Feature", "properties": { "name": null, "bridge": "yes", "highway": "footway" }, "geometry": { "type": "LineString", "coordinates": [ [ 85.2935146, 27.6590438 ], [ 85.2937962, 27.6588748 ] ] } }
+]
+}

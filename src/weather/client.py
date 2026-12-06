@@ -106,7 +106,7 @@ def fetch_live_weather(
             "weather_code"
         ),
         "past_days": 1,
-        "forecast_days": 3,
+        "forecast_days": 5,  # the Weather panel shows a 5-day outlook
         "timezone": "auto",
     }
 

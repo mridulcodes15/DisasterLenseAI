@@ -1,25 +1,66 @@
+# Environment and secrets
+.env
+.env.local
+.env.production
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
 .venv/
 venv/
 env/
 
-__pycache__/
-*.py[cod]
-
-.env
-
+# Testing
 .pytest_cache/
 .coverage
 htmlcov/
+.tox/
 
+# IDE
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
 
+# OS
 .DS_Store
 Thumbs.db
-# Local satellite data and generated flood-analysis intermediates
-data/raw/
-data/demo/flood/*.npy
-data/demo/flood/*.npz
-data/demo/flood/*.png
-data/demo/flood/detected_flood_polygon.geojson
-data/demo/flood/flood_extent_candidates.geojson
+desktop.ini
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# Cache
+cache/
+*.cache
+
+# Temporary
+*.tmp
+*.temp
+scratch/
+
+# Logs
+*.log
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Raster outputs (keep source data)
+*.tif.aux.xml
+*.tif.ovr
+
+# Local environments and helper output
+.venv-codex-old/
+.venv-new/
+*_output.txt
+start_check.log
+old_env_packages.txt
