@@ -253,7 +253,7 @@ DisasterLenseAI/
 └── requirements.txt
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the original case-study design.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the system diagram and data flow.
 
 ---
 

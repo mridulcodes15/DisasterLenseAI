@@ -2,162 +2,126 @@
 
 ## Overview
 
-DisasterLense AI is an emergency-response decision-support platform built around real geospatial data, satellite-derived flood extent analysis, and evidence-grounded AI reporting. The system uses a React + TypeScript frontend with a FastAPI Python backend, preserving the full analytical pipeline.
+DisasterLense AI is a disaster-response decision-support prototype for Nepal. A React + TypeScript frontend talks to a FastAPI backend, which combines:
+
+- **Live data** from the Government of Nepal's BIPAD portal: river levels, rainfall, alerts, incidents, shelters, health facilities
+- **Satellite flood mapping** from Sentinel-1 radar (Microsoft Planetary Computer)
+- **Evacuation routing** on OpenStreetMap roads
+- **Evidence-grounded reports** (Gemini, with an automatic fallback)
+
+A second mode replays the 27 Sep 2024 Bagmati flood from prepared demo data (the original analysis pipeline).
 
 ## Architecture Diagram
 
 ```mermaid
-flowchart TD
-    subgraph Frontend["React + Vite Frontend (:5173)"]
-        EarthIntro["3D Earth Intro<br/>Three.js Globe"]
-        Dashboard["Command Centre Dashboard"]
-        GoogleMaps["Google Maps JS API<br/>(Leaflet Fallback)"]
-        Sidebar["Intelligence Sidebar"]
-        Metrics["Metrics Bar"]
-        Header["Header & Geocoding Search"]
-        
-        EarthIntro -->|"Enter Command Centre"| Dashboard
-        Dashboard --> Header
-        Dashboard --> GoogleMaps
-        Dashboard --> Sidebar
-        Dashboard --> Metrics
+flowchart TB
+    U["User"] --> FE
+
+    subgraph FE["1. React + Vite Frontend (:5173)"]
+        INTRO["3D Earth intro<br/>Three.js"]
+        LIVEUI["Live Nepal dashboard<br/>components/live"]
+        CASEUI["Case-study dashboard<br/>MapView, Sidebar, panels"]
+        REPORTUI["Report panel"]
     end
 
-    subgraph Backend["FastAPI Backend (:8000)"]
-        API["REST API Endpoints"]
-        
-        subgraph Services["Python Service Layer"]
-            CD["Change Detection"]
-            CTX["Context Service"]
-            PRI["Priority Service"]
-            RT["Routing Service"]
-            WX["Weather Service"]
-            FI["Future Impact"]
-            LLM["LLM Report Service"]
-        end
-        
-        API --> Services
+    FE -->|"/api via Vite proxy"| API
+
+    subgraph BE["2. FastAPI Backend (:8000)"]
+        API["REST API<br/>backend/main.py, backend/live.py"]
     end
 
-    subgraph Data["Local Data Files"]
-        Flood["flood_extent.geojson"]
-        AOI["aoi.geojson"]
-        Roads["roads.geojson"]
-        Hospitals["hospitals.geojson"]
-        Bridges["bridges.geojson"]
-        Destinations["demo_destinations.geojson"]
-        PopRaster["worldpop_nakhhu.tif"]
-        DEM["copernicus_dem_nakhhu.tif"]
+    subgraph LIVE["3. Live services · src/live"]
+        BIPAD["BIPAD client<br/>status recomputation, fault checks, cache"]
+        S1["Satellite flood mapping<br/>sentinel1.py"]
+        ROADS["OSM roads + evacuation routing<br/>roads.py"]
+        SVC["Situation, area picture,<br/>report evidence · service.py"]
     end
 
-    subgraph External["External APIs"]
-        OpenMeteo["Open-Meteo API<br/>(Free, no key required)"]
-        Gemini["Google Gemini API<br/>(Optional)"]
-        GMaps["Google Maps Platform<br/>(Optional)"]
-        Nominatim["Nominatim Geocoder<br/>(Free)"]
+    subgraph CASE["4. Case-study services"]
+        CHANGE["Change detection<br/>src/change_detection"]
+        CTX["Context: population, roads,<br/>hospitals, terrain · src/context"]
+        PRIORITY["Priority scoring<br/>src/priority"]
+        ROUTING["Route assessment<br/>src/routing"]
+        FUTURE["Future impact<br/>src/future"]
     end
 
-    Frontend -->|"HTTP / JSON"| Backend
-    Services --> Data
-    WX --> OpenMeteo
-    LLM --> Gemini
-    GoogleMaps --> GMaps
-    API --> Nominatim
+    subgraph SHARED["5. Shared services"]
+        WX["Weather · src/weather"]
+        LLM["Report generation · src/llm<br/>Gemini or automatic summary"]
+    end
+
+    subgraph EXT["6. External data"]
+        BIPADAPI["BIPAD portal<br/>DHM telemetry, alerts, inventories"]
+        PC["Planetary Computer<br/>Sentinel-1 RTC, Copernicus DEM"]
+        OSM["OpenStreetMap<br/>Overpass API"]
+        METEO["Open-Meteo"]
+        GEMINI["Google Gemini (optional)"]
+        LOCAL["Local demo data<br/>data/demo, data/raw"]
+    end
+
+    API --> SVC
+    API --> S1
+    API --> CASE
+    API --> SHARED
+    SVC --> BIPAD
+    SVC --> ROADS
+    SVC --> S1
+    BIPAD --> BIPADAPI
+    S1 --> PC
+    ROADS --> OSM
+    WX --> METEO
+    LLM --> GEMINI
+    CASE --> LOCAL
+    CHANGE --> CTX --> PRIORITY
+    PRIORITY --> FUTURE
+
+    classDef ui fill:#F0E8FA,stroke:#8261A8,color:#34204D
+    classDef api fill:#FFF1D6,stroke:#B88932,color:#513B12
+    classDef svc fill:#E5F3E8,stroke:#4F8A60,color:#173D25
+    classDef ext fill:#E8F1FA,stroke:#4778A8,color:#172B4D
+
+    class U,INTRO,LIVEUI,CASEUI,REPORTUI ui
+    class API api
+    class BIPAD,S1,ROADS,SVC,CHANGE,CTX,PRIORITY,ROUTING,FUTURE,WX,LLM svc
+    class BIPADAPI,PC,OSM,METEO,GEMINI,LOCAL ext
 ```
 
-## Component Details
+## Main Components
 
-### Frontend (React 18 + TypeScript + Vite)
+| Component | Location | Responsibility |
+|---|---|---|
+| Frontend | `frontend/src` | Live Nepal and case-study dashboards, Leaflet / Google maps, panels |
+| API | `backend/main.py`, `backend/live.py` | Case-study endpoints (`/api/...`) and live endpoints (`/api/live/...`) |
+| BIPAD client | `src/live/bipad.py` | Fetches live feeds; recomputes station status from reading, thresholds and age; flags faulty and flip-flopping gauges; caches last good copy |
+| Satellite flood mapping | `src/live/sentinel1.py` | Finds Sentinel-1 passes, reads only the area's pixels, compares with a same-orbit baseline, masks steep slopes, outputs flood polygons |
+| Roads and routing | `src/live/roads.py` | OSM roads via Overpass (with mirrors and cache); shortest routes to official open spaces avoiding known hazards and mapped flooding |
+| Live situation | `src/live/service.py` | National summary, area picture, flood exposure, report evidence |
+| Case-study pipeline | `src/change_detection`, `src/context`, `src/priority`, `src/routing`, `src/future` | Flood extent, exposure, priority zones, routes and future risk for the 2024 demo area |
+| Weather | `src/weather` | Open-Meteo current, forecast and historical rainfall |
+| Reports | `src/llm` | Builds JSON-safe evidence; Gemini report or deterministic fallback, validated against a schema |
+| Legacy UI | `app.py`, `src/ui` | Original Streamlit dashboard |
 
-| Component | Purpose |
-|-----------|---------|
-| `EarthIntro` | 3D rotating Earth globe using Three.js with atmosphere lighting & stars. Skippable, saves state in `sessionStorage` |
-| `Dashboard` | Command-centre shell coordinating map, header location search, sidebar tabs, and bottom metrics bar |
-| `MapView` | Primary Google Maps JavaScript API integration with satellite view, layer controls, and interactive feature inspector. Includes an automatic Leaflet / CartoDB Dark Matter map fallback when `VITE_GOOGLE_MAPS_API_KEY` is not provided |
-| `Header` | Brand identity, event context label, geocoding location search, API health status indicators, refresh action |
-| `Sidebar` | Tabbed intelligence panels: Risk & Intelligence, Evacuation Routes, Live Weather, AI Incident Report |
-| `MetricsBar` | Bottom ribbon displaying impact metrics: AOI area, affected area, affected %, population exposure, roads, hospitals, bridges |
-| `PriorityPanel` | Ranked priority zones, risk scoring, contributing factors, future impact forecasting, satellite change metadata |
-| `RoutePanel` | Access routes evaluation, destination selector, risk scores, road flood intersection warnings, safety disclaimers |
-| `WeatherPanel` | Real-time weather, 24h recent/forecast rainfall, humidity, wind, and 5-day daily forecast from Open-Meteo |
-| `ReportPanel` | Gemini-powered evidence-grounded incident report generation, text export, clipboard copy, operational disclaimers |
+## Data Flow — Live Nepal
 
-### Backend (FastAPI + Python Services)
+1. Every 5 minutes the frontend asks for the national summary and the live layers.
+2. The backend fetches BIPAD feeds (cached 5 min–7 days depending on the feed). It recomputes each station's status, and checks the last 48 h of any station at warning or danger to catch faulty gauges.
+3. Selecting a district returns its stations, shelters, health facilities and incidents. Clicking the map asks for evacuation routes: roads come from Overpass, and hazards (alarming stations, road-closure alerts, recent floods or landslides, mapped flooding) are avoided where possible.
+4. **Map flooding** searches Planetary Computer, reads the post-event and baseline radar images for the area, classifies new and permanent water, and counts shelters, health facilities and roads inside the flood. The result is cached and can be used by routing and reports.
+5. **Report** sends the evidence to Gemini, or produces an automatic summary when Gemini isn't available.
 
-| Endpoint | Method | Service Module | Description |
-|----------|--------|----------------|-------------|
-| `/api/health` | GET | — | System health check and API key configuration state |
-| `/api/config` | GET | — | Feature configuration matrix |
-| `/api/flood-extent` | GET | `src.change_detection.service` | Candidate flood extent GeoJSON |
-| `/api/aoi` | GET | — | Analysis boundary polygon GeoJSON |
-| `/api/layers/{name}` | GET | — | Infrastructure layers (`hospitals`, `roads`, `bridges`, `destinations`) |
-| `/api/destinations` | GET | — | Verified/demo shelter destinations GeoJSON |
-| `/api/impact` | GET | `src.context.service` | Spatial area impact, WorldPop exposure, asset intersection counts |
-| `/api/routes` | GET | `src.routing.service` | NetworkX graph road routes and flood intersection risk analysis |
-| `/api/weather/live` | GET | `src.weather.service` | Real-time weather and forecast from Open-Meteo |
-| `/api/weather/historical` | GET | `src.weather.service` | Historical rainfall records |
-| `/api/priority` | GET | `src.priority.service` | Weighted priority zone scoring and evidence breakdown |
-| `/api/future-impact` | GET | `src.future.service` | Future risk severity, rainfall factors, alert factors |
-| `/api/temporal-change` | GET | `src.change_detection.temporal` | SAR backscatter change detection metadata and timeframe |
-| `/api/report` | POST | `src.llm.service` | Grounded AI situation report generated via Gemini |
-| `/api/geocode` | POST | `src.ui.interactive_map` | Nominatim address and landmark geocoding |
+## Data Flow — Case Study
 
-## Data Flow
+1. Local demo files (flood extent, AOI, roads, hospitals, bridges, WorldPop, DEM) are loaded.
+2. Change → context → priority runs once and is cached for 5 minutes. Future impact, routes and the report build on it.
+3. The case-study dashboard shows layers, priority zones, future risk and the report.
 
-### 1. Flood Impact & Priority Analysis
-```
-flood_extent.geojson ──▶ load_change_result() ──▶ ChangeResult
-                                                        │
-aoi.geojson + roads/hospitals/bridges ──▶ build_context() ──▶ ContextResult
-                                                                │
-                                                build_priority() ──▶ PriorityResult
-                                                                        │
-                                                        build_future_impact() ──▶ FutureImpact
-```
+## Important Limitations
 
-### 2. Evacuation Route Assessment
-```
-roads.geojson + flood_extent.geojson ──▶ build_road_graph() ──▶ NetworkX Graph
-                                                                     │
-demo_destinations.geojson ──▶ build_routes() ──▶ RoutingResult (per route: distance_km, risk_score, affected_segments)
-```
+- Satellite flood extents are candidates from radar change detection: not field-verified, limited by pass timing (every few days), vegetation and buildings.
+- Gauge checks catch stale, impossible and flip-flopping readings, but not every fault.
+- Routes don't confirm that a road is passable; only closures in official alerts are known.
+- Shelter capacity is an area-based estimate.
+- AI-generated analysis should be checked against its supporting evidence.
+- Case-study data are prepared demo datasets and proxies, not verified measurements.
 
-### 3. Grounded AI Incident Reporting
-```
-ChangeResult + ContextResult + PriorityResult + RoutingResult
-    │
-    ▼
-extract_evidence() ──▶ Grounded JSON context
-    │
-    ▼
-build_report_prompt() ──▶ Constrained LLM prompt
-    │
-    ▼
-GeminiProvider.generate() ──▶ Validated IncidentReport (fallback if key omitted)
-```
-
-## Mapping & Fallback Architecture
-
-1. **Primary Operational Map**: Google Maps JavaScript API with Satellite/Roadmap base layer, polygon styles, custom circle markers, and polylines.
-2. **Interactive Fallback Map**: Leaflet JS with CartoDB Dark Matter vector tile styling, rendering GeoJSON layers dynamically when `VITE_GOOGLE_MAPS_API_KEY` is not present.
-3. **Location Search**: Nominatim geocoder converts search strings to latitude/longitude coordinates, which pans the map viewport.
-
-## Configuration & Environment Variables
-
-| Variable | Required | Purpose |
-|----------|----------|---------|
-| `GOOGLE_MAPS_API_KEY` | Optional | Google Maps API display (Backend validation) |
-| `VITE_GOOGLE_MAPS_API_KEY` | Optional | Google Maps JavaScript API (Frontend browser client) |
-| `GEMINI_API_KEY` | Optional | Google Gemini LLM incident report generation |
-
-Open-Meteo weather and Nominatim geocoding require no API keys.
-
-## Data Provenance & Limitations
-
-| Dataset | Source | Status / Limitation |
-|---------|--------|---------------------|
-| Flood extent | Sentinel-1 SAR change detection (27 Sep 2024) | Candidate geometry; unverified field extent |
-| Roads, Hospitals, Bridges | OpenStreetMap extracts | Local area extracts |
-| Evacuation Destinations | Historical demo locations | Unverified operational status |
-| Population Exposure | WorldPop 2025 raster | Spatial raster proxy, not an event-day census |
-| Elevation & DEM | Copernicus GLO-90 DEM | Reference terrain dataset |
+DisasterLense AI is a decision-support prototype, not a replacement for emergency services or official disaster-response systems.
